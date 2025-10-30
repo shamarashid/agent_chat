@@ -1,0 +1,14 @@
+{
+    "compilerOptions": {
+      "target": "esnext", // es5 Or a higher version like "es2015" or "esnext"
+      "module": "commonjs", // Or "es6" for ES Modules
+      "strict": true,
+      "esModuleInterop": true,
+      "skipLibCheck": true,
+      "forceConsistentCasingInFileNames": true,
+      "outDir": "./js", // Output directory for compiled JS (optional with Webpack)
+      "sourceMap": true, // For debugging in the browser
+      "jsx": "react",
+    },
+    "include": ["./components/main.ts"] //["src/**/*.ts"] // Specify files to include for compilation
+  }

@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>BuildMarshal – AI Agent Hub</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root{
+      --accent:#2563eb;
+      --bg-light:#f8fafc;
+      --bg-card:#ffffff;
+      --text-dark:#1e293b;
+      --text-muted:#64748b;
+      --border:#e2e8f0;
+      --radius:12px;
+      --success:#047857;
+      --warn:#b91c1c;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Inter',sans-serif;background:var(--bg-light);color:var(--text-dark);display:flex}
+    /* sidebar */
+    .sidebar{width:220px;background:#fff;border-right:1px solid var(--border);min-height:100vh;padding:24px 0;position:sticky;top:0}
+    .logo{font-weight:600;font-size:20px;text-align:center;margin-bottom:32px;color:var(--accent)}
+    .menu{list-style:none}
+    .menu li{margin:8px 0}
+    .menu a{display:block;padding:10px 24px;color:var(--text-muted);text-decoration:none;border-left:4px solid transparent;transition:background .2s}
+    .menu a:hover{background:var(--bg-light)}
+    .menu a.active{color:var(--accent);border-color:var(--accent);background:var(--bg-light)}
+    /* main layout */
+    .main{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+    .topbar{height:56px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;flex-shrink:0}
+    .agent-select{display:flex;align-items:center;gap:8px}
+    select{padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-size:14px}
+    /* content split */
+    .hub{flex:1;display:flex;overflow:hidden}
+    .chat-area{flex:2;display:flex;flex-direction:column}
+    .chat-window{flex:1;padding:24px;overflow-y:auto;background:#fff}
+    .bubble{max-width:75%;padding:12px 16px;border-radius:12px;margin-bottom:12px;font-size:14px;line-height:1.35}
+    .incoming{background:var(--bg-light);border:1px solid var(--border)}
+    .outgoing{background:var(--accent);color:#fff;margin-left:auto}
+    .timestamp{font-size:11px;color:var(--text-muted);margin-top:4px}
+    /* prompt controls */
+    .prompt-controls{display:flex;flex-wrap:wrap;gap:8px;padding:8px 24px;background:#fff;border-top:1px solid var(--border)}
+    .prompt-btn{padding:6px 12px;border:1px solid var(--border);border-radius:8px;font-size:12px;background:#fff;cursor:pointer;color:var(--text-dark)}
+    .prompt-btn:hover{background:var(--bg-light)}
+    /* input bar */
+    .input-bar{display:flex;align-items:center;padding:8px 16px;background:#fff;border-top:1px solid var(--border)}
+    .icon-btn{background:none;border:none;font-size:18px;color:var(--text-muted);cursor:pointer;padding:4px 8px}
+    .input-field{flex:1;border:none;padding:10px;font-size:14px}
+    .send-btn{background:var(--accent);color:#fff;border:none;padding:8px 16px;border-radius:8px;cursor:pointer}
+    /* side panels */
+    .sidepanel{flex:1;border-left:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto}
+    .card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin:24px;display:flex;flex-direction:column;gap:12px}
+    .card h3{font-size:15px;font-weight:600}
+    .status-tag{font-size:11px;padding:2px 6px;border-radius:6px;color:#fff}
+    .running{background:var(--accent)}
+    .success{background:var(--success)}
+    .failed{background:var(--warn)}
+    .progress{height:6px;background:var(--bg-light);border-radius:4px;overflow:hidden}
+    .progress > div{height:100%;background:var(--accent)}
+    .action-item{display:flex;justify-content:space-between;align-items:center;font-size:14px}
+    .apply-btn{background:var(--accent);color:#fff;border:none;border-radius:6px;font-size:12px;padding:4px 10px;cursor:pointer}
+    .star-row{display:flex;gap:4px;font-size:18px;color:#eab308;cursor:pointer}
+    /* chat history */
+    .chat-history h3{margin-bottom:8px}
+    .topic-block{border:1px solid var(--border);border-radius:8px;margin-bottom:12px;background:var(--bg-light)}
+    .topic-block summary{padding:12px;font-weight:600;cursor:pointer;color:var(--text-dark)}
+    .topic-block[open]{background:#fff}
+    .history-list{list-style:none;padding:0 16px 12px}
+    .history-list li{display:flex;gap:10px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border)}
+    .history-list li:last-child{border-bottom:none}
+    .history-list .timestamp{width:52px;font-size:12px;color:var(--text-muted)}
+    .history-list .participant{font-weight:500;color:var(--accent)}
+    .history-list .message{flex:1;color:var(--text-dark)}
+    /* responsive */
+    @media(max-width:900px){.hub{flex-direction:column}.sidepanel{border-left:none;border-top:1px solid var(--border);flex-direction:row;overflow-x:auto}}
+    @media(max-width:768px){.sidebar{display:none}.topbar{padding:0 16px}}
+  </style>
+
+  <style>
+    .attachment {
+      font-family: Arial, sans-serif;
+      border: 1px solid #ccc;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      max-width: 400px;
+      background-color: #f9f9f9;
+      border-radius: 6px;
+    }
+
+    .attachment-icon {
+      font-size: 18px;
+      margin-right: 10px;
+      color: #555;
+    }
+
+    .attachment-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .attachment-name {
+      font-weight: bold;
+      font-size: 12px;
+      margin-bottom: 3px;
+    }
+
+    .attachment-meta {
+      font-size: 12px;
+      color: #777;
+    }
+  </style>
+
+<style>
+
+  .input-wrapper {
+    position: relative;
+    width: 100%;
+  }
+  
+  .input-wrapper input {
+    width: 100%;
+    padding-right: 30px;
+  }
+  
+  .input-wrapper .attachment {
+    position: absolute;
+    top: 50%;
+    right: 5px;
+    transform: translateY(-50%);
+    cursor: pointer;
+  }
+  
+  </style>  
+
+<style>
+
+  .close-btn {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    background: red;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    font-size: 16px;
+    width: 24px;
+    height: 24px;
+    cursor: pointer;
+    line-height: 1;
+  }
+  
+  </style>  
+  
+
+
+</head>
+<body>
+  <!-- sidebar -->
+  <nav class="sidebar">
+    <div class="logo">BuildMarshal</div>
+    <ul class="menu">
+      <li><a href="home.html">Home</a></li>
+      <li><a class="active" href="agent_chat.html">AI Agent Hub</a></li>
+      <li><a href="projects_list.html">Projects</a></li>
+      <li><a href="communications.html">Communications</a></li>
+      <li><a href="government_docs_demo.html">Gov Docs &amp; Compliance</a></li>
+      <li><a href="planning_scheduling.html">Planning &amp; Scheduling</a></li>
+      <li><a href="Documents-table v1.html">Documents</a></li>
+      <li><a href="field_reports.html">Field Reports</a></li>
+      <li><a href="analytics.html">Analytics &amp; Insights</a></li>
+      <li><a href="resources.html">Resources</a></li>
+      <li><a href="settings.html">Settings</a></li>
+      <li><a href="help.html">Help &amp; Support</a></li>
+    </ul>
+  </nav>
+
+  <main class="main">
+    <!-- top bar -->
+    <header class="topbar">
+      <div class="agent-select">
+        <strong>Agent:</strong>
+        <select>
+          <option>BuildMarshal (General)</option>
+          <option>Planning Agent</option>
+          <option>Scheduling Agent</option>
+          <option>Forecasting Agent</option>
+          <option>Resource Agent</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <label for="project-selector" style="font-weight:600">Project:</label>
+        <select id="project-selector" style="font-size:15px;padding:6px 12px;border:1px solid var(--border);border-radius:8px;min-width:220px">
+          <option value="PN-001" selected>Mainstreet Logistics Hub</option>
+          <option value="PN-002">Riverside Apartments</option>
+          <option value="PN-003">Prairie Ridge Development</option>
+          <option value="PN-004">Greenfield Solar Farm</option>
+          <option value="PN-005">Skyline Office Park</option>
+          <option value="PN-006">Canyon Retail Plaza</option>
+          <option value="PN-007">Valley Medical Center</option>
+          <option value="PN-008">Lakeside Villas</option>
+        </select>
+      </div>
+      <input type="text" placeholder="Quick search…" style="flex:0 0 240px;padding:8px 12px;border:1px solid var(--border);border-radius:8px" />
+    </header>
+
+    <div class="hub">
+      <!-- agent history search -->
+       
+      <!-- history column -->
+      <aside class="sidepanel" style="max-width:260px;min-width:200px;border-left:none;border-right:1px solid var(--border);background:var(--bg-light);">
+      <section class="card chat-history">
+        <h3>Chat History</h3>
+        <div class="topic-block" data-topic="critical-path">
+          <div class="topic-title" style="padding:10px 14px;cursor:pointer;">Critical Path</div>
+        </div>
+        <div class="topic-block" data-topic="weather-delays">
+          <div class="topic-title" style="padding:10px 14px;cursor:pointer;">Weather Delays</div>
+        </div>
+        <div class="topic-block" data-topic="plumbing-updates">
+          <div class="topic-title" style="padding:10px 14px;cursor:pointer;">Plumbing Updates</div>
+        </div>
+        <div class="topic-block" data-topic="resource-leveling">
+          <div class="topic-title" style="padding:10px 14px;cursor:pointer;">Resource Leveling</div>
+        </div>
+      </section>
+      <script>
+        // Example conversations for each topic
+        const topicConversations = {
+          "critical-path": [
+            {type: "incoming", text: "Hi Marshal! Show me today’s critical path activities.", time: "08:30"},
+            {type: "outgoing", text: "Sure — Foundation pour, MEP rough-in, and Fire Marshal Pre-Inspection are on today’s critical path.", time: "08:31"},
+            {type: "incoming", text: "Are there any risks to the critical path this week?", time: "08:35"},
+            {type: "outgoing", text: "Yes, steel delivery delays could impact the schedule. Would you like to see mitigation options?", time: "08:36"},
+            {type: "incoming", text: "Yes, show mitigation options.", time: "08:37"},
+            {type: "outgoing", text: "Options: 1) Expedite steel delivery, 2) Re-sequence interior framing, 3) Add overtime shifts.", time: "08:38"}
+          ],
+          "weather-delays": [
+            {type: "incoming", text: "Forecast any delays based on the weather forecast.", time: "08:32"},
+            {type: "outgoing", text: "⚠️ Rain expected Thursday may push roofing install 2 days. Would you like me to adjust the schedule?", time: "08:32"},
+            {type: "incoming", text: "How will wind affect crane operations tomorrow?", time: "09:00"},
+            {type: "outgoing", text: "Winds above 25 mph are forecasted from 2–5pm. Crane lifts should be rescheduled to the morning.", time: "09:01"},
+            {type: "incoming", text: "Send a weather alert to the site team.", time: "09:02"},
+            {type: "outgoing", text: "Weather alert sent to all site team members.", time: "09:03"}
+          ],
+          "plumbing-updates": [
+            {type: "incoming", text: "Give me the latest plumbing updates.", time: "09:10"},
+            {type: "outgoing", text: "Plumbing rough-in is 80% complete. Inspection scheduled for Friday.", time: "09:11"},
+            {type: "incoming", text: "Any issues reported by the plumbing crew?", time: "09:12"},
+            {type: "outgoing", text: "Crew reported a material shortage for PEX piping. Delivery expected tomorrow.", time: "09:13"},
+            {type: "incoming", text: "Will this delay the inspection?", time: "09:14"},
+            {type: "outgoing", text: "No, as long as delivery arrives by 10am Thursday, inspection remains on schedule.", time: "09:15"}
+          ],
+          "resource-leveling": [
+            {type: "incoming", text: "Show resource leveling suggestions.", time: "09:20"},
+            {type: "outgoing", text: "Suggest shifting electrical crew to Area B to avoid idle time.", time: "09:21"},
+            {type: "incoming", text: "Are there any overallocated resources this week?", time: "09:22"},
+            {type: "outgoing", text: "Yes, concrete finishers are scheduled for two tasks at once on Wednesday.", time: "09:23"},
+            {type: "incoming", text: "Propose a solution.", time: "09:24"},
+            {type: "outgoing", text: "Option: Move slab pour to Thursday or bring in an additional finisher crew.", time: "09:25"}
+          ]
+        };
+
+        // Handle topic click
+        document.querySelectorAll('.topic-block').forEach(block => {
+          block.addEventListener('click', function() {
+        const topic = block.getAttribute('data-topic');
+        const chatWindow = document.getElementById('chat-window');
+        chatWindow.innerHTML = '';
+        if (topicConversations[topic]) {
+          topicConversations[topic].forEach(msg => {
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble ' + msg.type;
+            bubble.innerHTML = `${msg.text}<div class="timestamp">${msg.time}</div>`;
+            chatWindow.appendChild(bubble);
+          });
+          chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+          });
+        });
+      </script>
+      </aside>
+      <section class="chat-area" id="chat-area">
+      <div class="chat-window" id="chat-window">
+        <!-- sample conversation -->
+        <div class="bubble incoming">
+      Hi Marshal! Show me today’s critical path activities.
+      <div class="timestamp">08:30</div>
+        </div>
+        <div class="bubble outgoing">
+      Sure — Foundation pour, MEP rough-in, and Fire Marshal Pre-Inspection are on today’s critical path.
+      <div class="timestamp">08:31</div>
+        </div>
+        <div class="bubble incoming">
+      Forecast any delays based on the weather forecast.
+      <div class="timestamp">08:32</div>
+        </div>
+        <div class="bubble outgoing">
+      ⚠️ Rain expected Thursday may push roofing install 2 days. Would you like me to adjust the schedule?
+      <div class="timestamp">08:32</div>
+        </div>
+      </div>
+
+      <!-- prompt shortcuts -->
+      <div class="prompt-controls">
+        <button class="prompt-btn" data-prompt="Show me today’s critical path activities.">Show critical path</button>
+        <button class="prompt-btn" data-prompt="Forecast any delays based on the weather forecast.">Forecast delays</button>
+        <button class="prompt-btn" data-prompt="Email me a summary of today’s activities.">Email summary</button>
+        <button class="prompt-btn" data-prompt="Generate an RFI for the current issue.">Generate RFI</button>
+        <button class="prompt-btn" data-prompt="Start a business process interview." id="bpi-btn">Business Process Interview</button>
+        <div id="bpi-modal" style="display:none;position:fixed;z-index:9999;top:0;left:0;width:100vw;height:100vh;background:rgba(30,41,59,0.18);backdrop-filter:blur(2px);align-items:center;justify-content:center;">
+          <div style="background:#fff;max-width:600px;width:98vw;max-height:90vh;display:flex;flex-direction:column;border-radius:16px;box-shadow:0 8px 32px rgba(30,41,59,0.18);position:relative;overflow:hidden;">
+            <button id="bpi-close" title="Close" style="position:absolute;top:12px;right:16px;background:none;border:none;font-size:22px;color:var(--text-muted);cursor:pointer;z-index:2;">&times;</button>
+            <div style="padding:24px 24px 0 24px;">
+              <h2 style="font-size:20px;font-weight:600;margin-bottom:6px;color:var(--accent);">Business Process Interview</h2>
+              <div style="font-size:14px;color:var(--text-muted);margin-bottom:18px;">
+          Help us understand your daily workflows and pain points. Your answers will help us tailor automation and reporting to your needs.
+              </div>
+            </div>
+            <div id="bpi-chat" style="flex:1;overflow-y:auto;padding:0 24px 0 24px;">
+              <div class="bubble incoming" style="margin-top:12px;">
+          Which digital tools and communication channels (e.g., email, Procore, BIM 360, spreadsheets) do you rely on most for daily coordination and reporting?
+          <div class="timestamp">09:00</div>
+              </div>
+              <div class="bubble outgoing">
+          I mainly use Procore for project management, email for formal communication, and spreadsheets for tracking budgets.
+          <div class="timestamp">09:01</div>
+              </div>
+              <div class="bubble incoming">
+          How do you presently track and prioritize action items, deadlines, and RFIs across multiple projects?
+          <div class="timestamp">09:02</div>
+              </div>
+              <div class="bubble outgoing">
+          I use a combination of Procore task lists and a personal spreadsheet to track and prioritize items.
+          <div class="timestamp">09:03</div>
+              </div>
+              <div class="bubble incoming">
+          What information do you regularly need at the start of each day (e.g., critical path updates, subcontractor progress, safety issues) to stay on schedule?
+          <div class="timestamp">09:04</div>
+              </div>
+              <div class="bubble outgoing">
+          I check for critical path updates, subcontractor progress, and any reported safety issues every morning.
+          <div class="timestamp">09:05</div>
+              </div>
+              <div class="bubble incoming">
+          Who are your key stakeholders (internal team, subcontractors, clients) and how often do you need status updates from each group?
+          <div class="timestamp">09:06</div>
+              </div>
+              <div class="bubble outgoing">
+          I get daily updates from the internal team, weekly from subcontractors, and biweekly from clients.
+          <div class="timestamp">09:07</div>
+              </div>
+              <div class="bubble incoming">
+          Which tasks in your current workflow feel the most repetitive or time-consuming and would benefit most from automation or AI-driven summaries?
+          <div class="timestamp">09:08</div>
+              </div>
+              <div class="bubble outgoing">
+          Compiling daily reports and updating action item logs are the most repetitive tasks for me.
+          <div class="timestamp">09:09</div>
+              </div>
+            </div>
+            <form class="input-bar" id="bpi-form" autocomplete="off" style="border-top:1px solid var(--border);padding:8px 16px;background:#fff;">
+              <button type="button" class="icon-btn" title="Attach file" id="bpi-attach-btn">📎</button>
+              <button type="button" class="icon-btn" title="Dictate (mic)" id="bpi-mic-btn">&#127908;</button>
+              <button type="button" class="icon-btn" title="Voice chat" id="bpi-voice-btn">&#127911;</button>
+              <input class="input-field" id="bpi-input" placeholder="Type your answer…" autocomplete="off"/>
+              <button type="submit" class="send-btn">Send</button>
+            </form>
+          </div>
+        </div>
+        <script>
+          // Show modal
+          document.getElementById('bpi-btn').addEventListener('click', function(e) {
+            e.stopPropagation();
+            document.getElementById('bpi-modal').style.display = 'flex';
+            setTimeout(() => {
+              const chat = document.getElementById('bpi-chat');
+              chat.scrollTop = chat.scrollHeight;
+              document.getElementById('bpi-input').focus();
+            }, 100);
+          });
+          // Close modal
+          document.getElementById('bpi-close').addEventListener('click', function() {
+            document.getElementById('bpi-modal').style.display = 'none';
+          });
+          // Modal input send
+          document.getElementById('bpi-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const input = document.getElementById('bpi-input');
+            const text = input.value.trim();
+            if (!text) return;
+            addBpiMsg('user', text);
+            input.value = '';
+            setTimeout(() => addBpiMsg('agent', fakeBpiReply(text)), 900);
+          });
+          // // Modal attach
+          // document.getElementById('bpi-attach-btn').addEventListener('click', function() {
+          //   alert('Attach file functionality coming soon.');
+          // });
+          // Modal mic
+          document.getElementById('bpi-mic-btn').addEventListener('click', function() {
+            addBpiMsg('user', '[Dictation] Start speaking...');
+            setTimeout(() => addBpiMsg('user', '“I use Procore and email for most communication.”'), 900);
+            setTimeout(() => addBpiMsg('agent', "Thanks for sharing!"), 1500);
+          });
+          // Modal voice
+          document.getElementById('bpi-voice-btn').addEventListener('click', function() {
+            addBpiMsg('user', '[Voice chat] “Automate daily report generation.”');
+            setTimeout(() => addBpiMsg('agent', 'Noted! We can help automate daily reports.'), 1200);
+          });
+          // Add message to modal chat
+          function addBpiMsg(sender, text) {
+            const chat = document.getElementById('bpi-chat');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'bubble ' + (sender === 'user' ? 'outgoing' : 'incoming');
+            msgDiv.innerHTML = `
+              ${text}
+              <div class="timestamp">${new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</div>
+            `;
+            chat.appendChild(msgDiv);
+            chat.scrollTop = chat.scrollHeight;
+          }
+          // Fake agent reply for modal
+          function fakeBpiReply(text) {
+            if (/procore|bim|email|spreadsheet/i.test(text)) return "Thanks for sharing your preferred tools!";
+            if (/track|prioritize|rfi/i.test(text)) return "That sounds like a solid system. Would automation help?";
+            if (/critical path|progress|safety/i.test(text)) return "Those are key daily insights. We can automate those updates.";
+            if (/stakeholder|update/i.test(text)) return "Noted. We'll help streamline stakeholder updates.";
+            if (/repetitive|automation|ai/i.test(text)) return "Great candidate for automation! We'll suggest solutions.";
+            return "Thank you for your answer!";
+          }
+        </script>
+      </div>
+
+      <!-- input -->
+      <form class="input-bar" id="chat-form" autocomplete="off">
+        <button type="button" class="icon-btn" title="Attach file" id="attach-btn">📎</button>
+        <input type="file" style="display:None;" id="file-input"/>
+        <button type="button" class="icon-btn" title="Dictate (mic)" id="mic-btn">&#127908;</button>
+        <button type="button" class="icon-btn" title="Voice chat" id="voice-btn">&#127911;</button>
+        <div id="input-wrapper" class="input-wrapper">
+          <input class="input-field" id="chat-input" placeholder="Type a message…" autocomplete="off"/>
+        </div>
+        <button type="button" class="send-btn" id="send-btn">Send</button>
+      </form>
+      
+      </section>
+
+    </div>
+
+    <script src="agent_chat/js/agent_chat_bkend.js"></script>
+
+    <script>
+      // Simulate message sending
+      // function sendMsg() {
+      //   const input = document.getElementById('chat-input');
+      //   const text = input.value.trim();
+      //   if (!text) return;
+      //   addMsg('user', text);
+      //   input.value = '';
+      //   setTimeout(() => addMsg('agent', fakeReply(text)), 900); // Fake agent reply
+      // }
+
+      // Add a message to the chat
+      function addMsg(sender, text) {
+        const chatWindow = document.getElementById('chat-window');
+        const msgDiv = document.createElement('div');
+        msgDiv.className = 'bubble ' + (sender === 'user' ? 'outgoing' : 'incoming');
+        msgDiv.innerHTML = `
+          ${text}
+          <div class="timestamp">${new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</div>
+        `;
+        chatWindow.appendChild(msgDiv);
+        scrollToBottom();
+      }
+
+      // Scroll to latest message
+      function scrollToBottom() {
+        const c = document.getElementById('chat-window');
+        c.scrollTop = c.scrollHeight;
+      }
+
+      // Fake agent reply logic (expand as needed) 
+      function fakeReply(text) {
+        if (/critical path/i.test(text)) return "Today's critical path: Foundation pour, Steel delivery, and Elevator pit excavation.";
+        if (/delay|forecast/i.test(text)) return "Rain is forecast tomorrow. Expect possible delay to steel erection. Shall I update the schedule?";
+        if (/email/i.test(text)) return `
+      <table style="border-collapse:collapse;width:100%;font-size:13px;margin-bottom:12px">
+        <caption style="text-align:left;font-weight:600;font-size:15px;color:#2563eb;margin-bottom:8px">
+            BuildMarshal – Daily Inbox Digest<br>
+            <div style="font-size:13px;color:#334155;margin-top:6px;margin-bottom:2px;">
+
+              <span style="color:#64748b;font-weight:400">Date: June 29 2025</span>
+               <br>
+
+            <strong>Overview</strong>
+            <br>
+            You received fourteen project-related emails since 06:00 this morning. The table below captures the most relevant messages, grouped by project and ordered by urgency.
+          
+          
+        </caption>
+        <thead>
+          <tr style="background:#f1f5f9">
+            <th style="border:1px solid #e2e8f0;padding:4px 6px">#</th>
+            <th style="border:1px solid #e2e8f0;padding:4px 6px">Project</th>
+            <th style="border:1px solid #e2e8f0;padding:4px 6px">Sender</th>
+            <th style="border:1px solid #e2e8f0;padding:4px 6px">Time</th>
+            <th style="border:1px solid #e2e8f0;padding:4px 6px">Subject line</th>
+            <th style="border:1px solid #e2e8f0;padding:4px 6px">Key message</th>
+            <th style="border:1px solid #e2e8f0;padding:4px 6px">Immediate action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">1</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Mainstreet Logistics Hub</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Abe (Modern Plumbing)</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">08:17</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">“Zone 2 sleeves installed – photos attached”</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Confirms 100 % sleeve installation; requests sign-off before tomorrow’s deck pour.</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Reply with approval before 15:00.</td>
+          </tr>
+          <tr>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">2</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Mainstreet Logistics Hub</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Regina Building Dept.</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">07:58</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">“Fire-safety review rescheduled”</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Inspection moved to July 2 at 10:00.</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Notify trades and update master schedule.</td>
+          </tr>
+          <tr>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">3</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Mainstreet Logistics Hub</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Client (Adam L.)</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">07:31</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">“Parking layout revision – comments”</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Client approves revised striping but asks for EV-charger count.</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Coordinate with civil consultant; respond by EOD.</td>
+          </tr>
+          <tr>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">4</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Skyline Office Park</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Eva R. (PM)</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">09:05</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">“Steel delivery delay risk”</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Fabricator warns of a two-day slip due to trucking strike.</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Evaluate float; prepare mitigation plan for tomorrow’s OAC call.</td>
+          </tr>
+          <tr>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">5</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Skyline Office Park</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">City of Denver</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">06:50</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">“Permit fee adjustment notice”</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Additional $12 k due before footing inspection sign-off.</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Arrange payment by July 1.</td>
+          </tr>
+          <tr>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">6</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Prairie Ridge Development</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Matt M. (PM)</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">09:22</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">“Phase 4 hand-off checklist”</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Requests your review of close-out docs for Townhouses A–D.</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Complete checklist review by July 3.</td>
+          </tr>
+          <tr>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">7</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Prairie Ridge Development</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Structural Engineer</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">08:39</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">“RFI 47 answer attached”</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Clarifies beam seat detail in Block C.</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Transmit to framing crew; no schedule impact.</td>
+          </tr>
+          <tr>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">8</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Canyon Retail Plaza</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Leo D. (Site Sup.)</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">07:12</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">“HVAC submittal overdue”</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Vendor has not returned revised coil specs.</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Escalate with purchasing; copy Leo on email.</td>
+          </tr>
+          <tr>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">9</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Canyon Retail Plaza</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Utility Co.</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">06:44</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">“Service tie-in window confirmed”</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Power shut-down approved for July 8, 02:00 – 06:00.</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Inform tenants; add to two-week look-ahead.</td>
+          </tr>
+          <tr>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">10</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Greenfield Solar Farm</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Warranty Team</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">08:03</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">“Inverter fault report – String 12”</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Offline since 05:40; remote reset failed.</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Dispatch tech within 24 h per SLA.</td>
+          </tr>
+          <tr>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">11</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Greenfield Solar Farm</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Landowner</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">07:18</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">“Standing water near access road”</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Requests grading review after recent storms.</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Schedule site walk next week.</td>
+          </tr>
+          <tr>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">12</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Riverside Apartments (Prospect)</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Alice S.</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">09:11</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">“Updated pro-forma attached”</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Revised cost model includes your VE suggestions.</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Review margins before Thursday’s pitch.</td>
+          </tr>
+          <tr>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">13</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Valley Medical Center (Prospect)</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Nicole T.</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">08:26</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">“Design-assist intro call”</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Architect available July 5 to discuss program.</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Confirm availability; send agenda.</td>
+          </tr>
+          <tr>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">14</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">Lakeside Villas</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">—</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">—</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">No new mail today</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">—</td>
+            <td style="border:1px solid #e2e8f0;padding:4px 6px">—</td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="margin-bottom:8px;font-weight:600;color:#2563eb">Priority Follow-Ups (today before 17:00)</div>
+      <ul style="margin-bottom:8px;padding-left:18px">
+        <li>Approve Modern Plumbing sleeve installation (Email #1).</li>
+        <li>Coordinate EV-charger count with civil consultant and reply to client (Email #3).</li>
+        <li>Arrange Denver permit payment for Skyline (Email #5).</li>
+        <li>Escalate overdue HVAC submittal for Canyon (Email #8).</li>
+      </ul>
+      <div style="margin-bottom:8px;font-weight:600;color:#2563eb">Heads-Up for Tomorrow</div>
+      <ul style="padding-left:18px">
+        <li>Prepare mitigation options for potential steel delay at Skyline.</li>
+        <li>Finish review of Prairie Ridge hand-off checklist items 1 – 15.</li>
+      </ul>
+      <div style="color:#64748b;font-size:13px;margin-top:8px">
+        Access full threads and attachments in the BuildMarshal dashboard under <b>Inbox → Today’s Mail</b>.
+      </div>
+      `;
+        if (/rfi/i.test(text)) return "RFI generated for review. Would you like to preview it?";
+        return "Got it! I'll handle that for you.";
+      }
+
+      // Handle prompt buttons
+      document.querySelectorAll('.prompt-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const prompt = btn.getAttribute('data-prompt');
+          addMsg('user', prompt);
+          setTimeout(() => addMsg('agent', fakeReply(prompt)), 900);
+        });
+      });
+
+      // Handle chat form submit
+      // document.getElementById('chat-form').addEventListener('submit', function(e) {
+      //    e.preventDefault();
+      //    sendMsg();
+         
+      // });
+
+      // Voice chat button
+      document.getElementById('voice-btn').addEventListener('click', function() {
+        voiceDemo();
+      });
+
+      // Simulate voice chat (demo)
+      function voiceDemo() {
+        addMsg('user', '[Voice chat] “Reschedule roofing to next Friday.”');
+        setTimeout(() => addMsg('agent', 'Okay, rescheduling roofing install to next Friday. Any other changes?'), 1200);
+      }
+    </script>
+  </main>
+
+  
+</body>
+</html>

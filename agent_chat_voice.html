@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Marshal • AI Agent Hub Voice</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root{
+      --accent:#2563eb; --bg-light:#f8fafc; --bg-card:#fff; --text-dark:#0f172a; --text-muted:#64748b; --border:#e2e8f0; --radius:12px;
+      --ok:#10b981; --warn:#f59e0b; --danger:#ef4444; --info:#3b82f6;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:"Inter",system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial,"Noto Sans",sans-serif;background:var(--bg-light);color:var(--text-dark);display:flex;overflow-x:hidden}
+    a{color:inherit;text-decoration:none}
+
+    /* Sidebar */
+    .sidebar{width:220px;min-height:100vh;background:#fff;border-right:1px solid var(--border);position:sticky;top:0;padding:24px 0}
+    .logo{font-weight:700;color:var(--accent);text-align:center;margin-bottom:20px}
+    .menu{list-style:none;margin:0;padding:0}
+    .menu li{margin:6px 0}
+    .menu a{display:block;padding:10px 20px;border-left:4px solid transparent;color:var(--text-muted)}
+    .menu a:hover{background:var(--bg-light)}
+    .menu a.active{color:var(--accent);border-color:var(--accent);background:var(--bg-light)}
+
+    /* Main */
+    .main{flex:1;display:flex;flex-direction:column;min-height:100vh}
+    .topbar{height:56px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;padding:0 16px}
+    .mobile-nav-toggle{display:none;background:#fff;border:1px solid var(--border);border-radius:8px;padding:8px;min-width:40px;min-height:40px;align-items:center;justify-content:center;cursor:pointer}
+    .mobile-nav-toggle span{display:block;width:18px;height:2px;background:#0f172a;margin:3px 0;border-radius:2px}
+
+    /* Agent Hub Layout */
+    .agent-hub{flex:1;display:flex;overflow:hidden}
+    
+    /* Chat History Sidebar */
+    .chat-history-sidebar{width:280px;background:var(--bg-light);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto}
+    .chat-history-header{padding:20px 16px;border-bottom:1px solid var(--border);background:#fff}
+    .chat-history-content{flex:1;padding:16px}
+    .chat-topic{background:#fff;border:1px solid var(--border);border-radius:8px;margin-bottom:12px;cursor:pointer;transition:all 0.2s}
+    .chat-topic:hover{border-color:var(--accent);box-shadow:0 2px 4px rgba(37,99,235,0.1)}
+    .chat-topic-title{padding:12px 16px;font-weight:500;color:var(--text-dark)}
+    .chat-topic.active{border-color:var(--accent);background:#eff6ff}
+
+    /* Main Chat Area */
+    .chat-main{flex:2;display:flex;flex-direction:column;background:#fff}
+    .chat-header{padding:16px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+    .agent-info{display:flex;align-items:center;gap:12px}
+    .agent-avatar{width:40px;height:40px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600}
+    .agent-details h3{margin:0;font-size:16px;font-weight:600}
+    .agent-details p{margin:0;font-size:14px;color:var(--text-muted)}
+
+
+    /* Chat Messages */
+    .chat-messages{flex:1;overflow-y:auto;padding:24px;background:#f8fafc}
+    .message{display:flex;gap:12px;margin-bottom:20px}
+    .message.user{flex-direction:row-reverse}
+    .message-avatar{width:32px;height:32px;border-radius:50%;background:var(--text-muted);flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600}
+    .message.user .message-avatar{background:var(--accent)}
+    .message.agent .message-avatar{background:#10b981}
+    .message-content{max-width:70%;background:#fff;border-radius:12px;padding:12px 16px;box-shadow:0 1px 2px rgba(0,0,0,0.05)}
+    .message.user .message-content{background:var(--accent);color:#fff}
+    .message-text{font-size:14px;line-height:1.5;margin-bottom:4px}
+    .message-time{font-size:11px;color:var(--text-muted);opacity:0.8}
+    .message.user .message-time{color:rgba(255,255,255,0.8)}
+
+    /* Prompt Controls */
+    .prompt-controls{padding:12px 24px;background:#fff;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:8px}
+    .prompt-btn{padding:6px 12px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:#fff;cursor:pointer;color:var(--text-dark);transition:all 0.2s}
+    .prompt-btn:hover{background:var(--bg-light);border-color:var(--accent)}
+
+    /* Input Area */
+    .chat-input{padding:16px 24px;background:#fff;border-top:1px solid var(--border);display:flex;align-items:center;gap:12px}
+    .input-controls{display:flex;gap:8px}
+    .icon-btn{background:none;border:none;font-size:18px;color:var(--text-muted);cursor:pointer;padding:8px;border-radius:6px;transition:all 0.2s}
+    .icon-btn:hover{background:var(--bg-light);color:var(--accent)}
+    .input-field{flex:1;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:14px;resize:none;min-height:40px;max-height:120px}
+    .input-field:focus{outline:none;border-color:var(--accent)}
+    .send-btn{background:var(--accent);color:#fff;border:none;padding:10px 16px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:500}
+    .send-btn:hover{background:#1d4ed8}
+
+    /* Action buttons for messages */
+    .action-btn{background:var(--accent);color:#fff;border:none;border-radius:4px;font-size:10px;padding:4px 8px;cursor:pointer}
+
+    /* Responsive Design */
+    @media(max-width:900px){
+      .agent-hub{flex-direction:column}
+      .chat-history-sidebar{width:100%;height:250px;border-right:none;border-bottom:1px solid var(--border)}
+    }
+
+    @media(max-width:768px){
+      .mobile-nav-toggle{display:flex}
+      .sidebar{position:fixed;top:0;left:0;width:280px;height:100vh;transform:translateX(-100%);transition:transform .25s ease;z-index:998}
+      .sidebar.open{transform:translateX(0)}
+      .overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:997}
+      .overlay.open{display:block}
+      .topbar{padding:0 12px}
+      .chat-messages{padding:16px}
+      .chat-input{padding:12px 16px}
+      .chat-header{padding:12px 16px}
+      .prompt-controls{padding:8px 16px}
+    }
+
+    @media(max-width:600px){
+      .chat-history-sidebar{height:180px}
+      .message-content{max-width:85%}
+      .chat-messages{padding:12px}
+      .prompt-controls{gap:6px}
+      .prompt-btn{font-size:11px;padding:5px 10px}
+    }
+
+    /* Animation for message appearance */
+    @keyframes messageSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .message {
+      animation: messageSlideIn 0.3s ease;
+    }
+
+
+
+    .action-buttons {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    
+    .action-btn-small {
+      padding: 4px 8px;
+      font-size: 11px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    
+    .action-btn-small:hover {
+      background: #1d4ed8;
+    }
+    
+    .action-btn-small.success {
+      background: var(--ok);
+    }
+    
+    .action-btn-small.warning {
+      background: var(--warn);
+    }
+
+
+
+    /* Typing indicator */
+    .typing-indicator {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 12px;
+      background: #f1f5f9;
+      border-radius: 12px;
+      margin-left: 44px;
+    }
+    
+    .typing-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--text-muted);
+      border-radius: 50%;
+      animation: typingBounce 1.4s infinite;
+    }
+    
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    
+    @keyframes typingBounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-8px); }
+    }
+    
+    @keyframes pulse {
+      0% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.05); opacity: 0.9; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* File attachment styles */
+    .attachment-preview {
+      background: var(--bg-light);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin: 8px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+    
+    .attachment-icon {
+      font-size: 16px;
+    }
+    
+    .attachment-close {
+      margin-left: auto;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <nav class="sidebar" id="sidebar">
+        <div class="logo"><img src="docs/buildmarshal-logo.png" alt="BuildMarshal" style="max-width: 120px; height: auto;"></div>
+    <ul class="menu">
+      <li><a href="home_dashboard.html">Home Dashboard</a></li>
+      <li><a href="agent_chat_pc.html">AI Agent Hub PC</a></li>
+      <li><a href="agent_chat_pm.html">AI Agent Hub PM</a></li>
+      <li><a class="active" href="agent_chat_voice.html">AI Agent Hub Voice</a></li>
+      <li><a href="agent_builder.html">Agent Builder</a></li>
+      <li><a href="compliance.html">Rules &amp; Compliance</a></li>
+      <li><a href="rules_finder_simple.html">Rules Finder</a></li>
+      <li><a href="docs.html">Documents</a></li>
+      <li><a href="reports.html">Reports</a></li>
+      <li><a href="tasks.html">Task Management</a></li>
+      <li><a href="emails.html">Communication</a></li>
+      <li><a href="photos.html">File &amp; Photos</a></li>
+      <li><a href="cost.html">Cost Management</a></li>
+    </ul>
+  </nav>
+
+  <!-- Main -->
+  <main class="main">
+    <header class="topbar">
+      <button class="mobile-nav-toggle" aria-controls="sidebar" aria-expanded="false" id="navToggle" title="Toggle menu">
+        <span></span><span></span><span></span>
+      </button>
+      <div style="display:flex;align-items:center;gap:16px;flex:1">
+        <h1 style="margin:0;font-size:18px;font-weight:600;color:var(--text-dark)">AI Agent Hub Voice</h1>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:12px">
+          <label for="agent-selector" style="font-weight:500;font-size:14px">Agent:</label>
+          <select id="agent-selector" style="padding:6px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px">
+            <option value="general" selected>Marshal (General)</option>
+            <option value="planning">Planning Agent</option>
+            <option value="scheduling">Scheduling Agent</option>
+            <option value="forecasting">Forecasting Agent</option>
+            <option value="resource">Resource Agent</option>
+            <option value="safety">Safety Agent</option>
+            <option value="cost">Cost Agent</option>
+          </select>
+        </div>
+      </div>
+    </header>
+
+    <section class="agent-hub">
+      <!-- Chat History Sidebar -->
+      <aside class="chat-history-sidebar">
+        <div class="chat-history-header">
+          <h3 style="margin:0;font-size:16px;font-weight:600">Chat History</h3>
+          <button onclick="clearAllHistory()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:12px;margin-top:4px">Clear All</button>
+        </div>
+        
+        <div class="chat-history-content" id="chatHistoryContent">
+          <!-- Chat history topics will be loaded here via JavaScript -->
+        </div>
+      </aside>
+
+      <!-- Main Chat Area -->
+      <section class="chat-main">
+        <!-- Chat Header -->
+        <div class="chat-header">
+          <div class="agent-info">
+            <div class="agent-avatar" id="agentAvatar"><img src="docs/Marahal-logo.png" alt="Marshal" style="width: 24px; height: 24px; object-fit: contain;"></div>
+            <div class="agent-details">
+              <h3 id="agentName">Marshal</h3>
+              <p id="agentStatus">Voice Assistant - Budget, Schedule, Risk & Team Management</p>
+            </div>
+          </div>
+        </div>
+
+
+
+        <!-- Chat Messages -->
+        <div class="chat-messages" id="chatMessages">
+        </div>
+
+        <!-- Prompt Controls -->
+        <div class="prompt-controls">
+          <button class="prompt-btn" onclick="sendPrompt('What\'s on the critical path today?')">Critical Path</button>
+          <button class="prompt-btn" onclick="sendPrompt('Any weather issues this week?')">Weather Check</button>
+          <button class="prompt-btn" onclick="sendPrompt('How are we doing today?')">Daily Update</button>
+          <button class="prompt-btn" onclick="sendPrompt('Everything safe out there?')">Safety Status</button>
+          <button class="prompt-btn" onclick="sendPrompt('Who\'s working on what?')">Team Status</button>
+          <button class="prompt-btn" onclick="sendPrompt('Need to send an email')">Draft Email</button>
+        </div>
+
+        <!-- Chat Input -->
+        <div class="chat-input">
+          <div class="input-controls">
+            <button class="icon-btn" onclick="attachFile()" title="Attach file">📎</button>
+            <input type="file" id="fileInput" style="display:none" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.txt">
+            <button class="icon-btn" onclick="toggleMic()" title="Voice input" id="micBtn">🎤</button>
+            <button class="icon-btn" onclick="voiceChat()" title="Voice chat">🗣️</button>
+          </div>
+          <textarea class="input-field" id="messageInput" placeholder="Ask about your project, schedule, costs, safety..." rows="1" onkeydown="handleKeyDown(event)" oninput="autoResize(this)"></textarea>
+          <button class="send-btn" onclick="sendMessage()" id="sendBtn">Send</button>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div class="overlay" id="overlay" role="button" aria-label="Close menu" title="Close" hidden></div>
+
+  <script>
+    // Global variables
+    let currentAgent = 'general';
+    let isRecording = false;
+    let recognition = null;
+    let chatHistory = {};
+    let currentChatId = null;
+
+    const llmChatApiURL = "https://bm-chat-bkend-yl7ds.ondigitalocean.app/chat";
+    const llmQueryFileApiURL = "https://bm-chat-bkend-yl7ds.ondigitalocean.app/queryfile";
+
+    // Agent configurations
+    const agents = {
+      general: {
+        name: 'Marshal',
+        avatar: '<img src="docs/Marahal-logo.png" alt="Marshal" style="width: 20px; height: 20px; object-fit: contain;">',
+        status: 'Voice Assistant - Budget, Schedule, Risk & Team Management',
+        color: '#2563eb'
+      },
+      planning: {
+        name: 'Planning Agent',
+        avatar: 'PA',
+        status: 'Specialized in project planning',
+        color: '#059669'
+      },
+      scheduling: {
+        name: 'Scheduling Agent',
+        avatar: 'SA',
+        status: 'Focused on timeline management',
+        color: '#dc2626'
+      },
+      forecasting: {
+        name: 'Forecasting Agent',
+        avatar: 'FA',
+        status: 'Predictive analytics specialist',
+        color: '#7c2d12'
+      },
+      resource: {
+        name: 'Resource Agent',
+        avatar: 'RA',
+        status: 'Resource optimization expert',
+        color: '#1e40af'
+      },
+      safety: {
+        name: 'Safety Agent',
+        avatar: 'SF',
+        status: 'Safety compliance specialist',
+        color: '#b91c1c'
+      },
+      cost: {
+        name: 'Cost Agent',
+        avatar: 'CA',
+        status: 'Budget and cost management',
+        color: '#059669'
+      }
+    };
+
+    // Initialize the application
+    document.addEventListener('DOMContentLoaded', function() {
+      setupSessionCleanup();
+      initializeSpeechRecognition();
+      loadChatHistory();
+      setupEventListeners();
+      updateAgentInfo();
+      
+      // Only start new chat if no existing chat history
+      if (Object.keys(chatHistory).length === 0) {
+        startNewChat();
+      }
+    });
+
+    // Setup event listeners
+    function setupEventListeners() {
+      document.getElementById('agent-selector').addEventListener('change', function(e) {
+        currentAgent = e.target.value;
+        updateAgentInfo();
+        startNewChat();
+      });
+
+      document.getElementById('fileInput').addEventListener('change', handleFileSelect);
+
+      // Mobile navigation
+      const toggle = document.getElementById('navToggle');
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('overlay');
+      
+      toggle?.addEventListener('click', () => toggleMobileNav(true));
+      overlay?.addEventListener('click', () => toggleMobileNav(false));
+    }
+
+    // Update agent information in the UI
+    function updateAgentInfo() {
+      const agent = agents[currentAgent];
+      document.getElementById('agentName').textContent = agent.name;
+      document.getElementById('agentStatus').textContent = agent.status;
+      document.getElementById('agentAvatar').innerHTML = agent.avatar;
+      document.getElementById('agentAvatar').style.background = agent.color;
+      
+      // Update message avatars for new messages
+      document.querySelectorAll('.message.agent .message-avatar').forEach(avatar => {
+        avatar.innerHTML = agent.avatar;
+        avatar.style.background = agent.color;
+      });
+    }
+
+    // Send a predefined prompt
+    function sendPrompt(text) {
+      // Remove any existing follow-up options
+      document.querySelectorAll('.follow-up-options').forEach(el => el.remove());
+      
+      addMessage('user', text);
+      
+      // Show typing indicator
+      showTypingIndicator();
+      
+      setTimeout(() => {
+        hideTypingIndicator();
+        const response = generateAgentResponse(text);
+        addMessage('agent', response);
+      }, 800);
+    }
+
+    // Send a user message
+    function sendMessage() {
+      let hasAttachment = false;
+
+      const attachmentPreviewDivs = document.getElementsByClassName('attachment-preview')
+      if (attachmentPreviewDivs.length > 0)
+        hasAttachment = true;
+
+      const input = document.getElementById('messageInput');
+      const text = input.value.trim();
+      
+      if (!text && !hasAttachment) return;
+
+      if(text && !hasAttachment) {
+        addMessage('user', text);
+        input.value = '';
+        autoResize(input);
+
+        // Show typing indicator
+        showTypingIndicator();
+
+    <!--      // Generate response after a delay-->
+    <!--      setTimeout(() => {-->
+    <!--        hideTypingIndicator();-->
+    <!--        const response = generateAgentResponse(text);-->
+    <!--        addMessage('agent', response);-->
+    <!--      }, 1200);-->
+
+            // Generate response through LLM
+        postData(llmChatApiURL, {"messages": [text], "thread_id": "test"}).then( (responseData) => {
+            addMessage('agent', responseData);
+            hideTypingIndicator();
+        });
+      } else {
+        if (text) {
+            addMessage('user', text);
+            input.value = '';
+            autoResize(input);
+        }
+
+        let fileMessage = "📎<br>";
+        let attachmentNameSpans = document.getElementsByClassName('attachment-name')
+        for (var i=0; i<attachmentNameSpans.length; i++)
+            fileMessage += attachmentNameSpans[i].innerHTML + "<br>";
+
+        addMessage('user', fileMessage);
+
+        let attachmentCloseButtons = document.getElementsByClassName('attachment-close');
+        for (var i=attachmentCloseButtons.length -1; i>=0; i--)
+            attachmentCloseButtons[i].click();
+
+        const formData = new FormData();
+        if (text == "")
+            formData.append('query', "What is this file about?");
+        else
+            formData.append('query', text);
+
+        const fileInput = document.querySelector('input[type="file"]');
+        const file = fileInput.files[0];
+
+        // append the file directly to a FormData
+        formData.append('file', file, file.name);
+
+        // Show typing indicator
+        showTypingIndicator();
+
+        submitFormData(llmQueryFileApiURL, formData).then( (responseData) => {
+             addMessage('agent', responseData);
+             hideTypingIndicator();
+        });
+      }
+    }
+
+    async function postData(url, data) {
+      try {
+         const response = await fetch(url, {
+             method: 'POST', // Specify the HTTP method as POST
+             headers: {
+                         'Content-Type': 'application/json', // Indicate the content type of the request body
+           // Add any other necessary headers, e.g., Authorization
+             },
+             body: JSON.stringify(data), // Convert the data object to a JSON string for the request body
+         });
+
+         if (!response.ok) {
+             // Handle HTTP errors (e.g., 404, 500)
+             const errorText = await response.text();
+             throw new Error(`HTTP error! status: ${response.status}, message: ${errorText}`);
+         }
+
+       // Parse the response body as JSON
+         const responseData = await response.json();
+         return responseData;
+      } catch (error) {
+         console.error('Error posting data:', error);
+         throw error; // Re-throw the error for further handling
+      }
+    };
+
+     async function submitFormData(url, formData) {
+        try {
+          const response = await fetch(url, {
+             method: 'POST',
+             body: formData, // FormData automatically sets the correct 'Content-Type' header
+          });
+
+            if (!response.ok) {
+             throw new Error(`HTTP error! status: ${response.status}`);
+         }
+
+         const result = await response.text(); // Or response.json() if the server returns json
+         console.log('Form submission successful:', result);
+
+         return result;
+        } catch (error) {
+            console.error('Error submitting form:', error);
+            return 'Error submitting form: ' + error;
+        }
+
+    };
+
+
+
+    // Add a message to the chat
+    function addMessage(sender, text, timestamp = null) {
+      const messagesContainer = document.getElementById('chatMessages');
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `message ${sender}`;
+      
+      const time = timestamp || new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+      const agent = agents[currentAgent];
+      const avatar = sender === 'agent' ? agent.avatar : 'U';
+      const avatarColor = sender === 'agent' ? agent.color : '#2563eb';
+
+      messageDiv.innerHTML = `
+        <div class="message-avatar" style="background: ${avatarColor}">${avatar}</div>
+        <div class="message-content">
+          <div class="message-text">${text}</div>
+          <div class="message-time">${time}</div>
+        </div>
+      `;
+
+      messagesContainer.appendChild(messageDiv);
+      scrollToBottom();
+      
+      // Save message to current chat history
+      saveChatMessage(sender, text, time);
+    }
+
+    // Generate agent response based on input
+    function generateAgentResponse(input) {
+      const lowerInput = input.toLowerCase();
+
+      // Project Manager specific responses
+      if (lowerInput.includes('budget') || lowerInput.includes('cost') || lowerInput.includes('variance')) {
+        setTimeout(() => {
+          addFollowUpOptions([
+            'Generate variance report',
+            'Review mitigation options', 
+            'Schedule owner meeting'
+          ]);
+        }, 1000);
+        return "Current budget status: 71% spent ($12.8M of $18M), 1.9% over. Main drivers: concrete delays (+$180K), electrical upgrades (+$150K). Mitigation strategies available.";
+      }
+
+      if (lowerInput.includes('schedule') || lowerInput.includes('timeline') || lowerInput.includes('delay')) {
+        setTimeout(() => {
+          addFollowUpOptions([
+            'Analyze critical path',
+            'Schedule recovery options',
+            'Coordinate trade meetings'
+          ]);
+        }, 1000);
+        return "Schedule Analysis: 2 days behind due to steel delivery. Critical path impact - each delay cascades. Recovery options: accelerate crew, optimize sequence, or winter protection plan.";
+      }
+
+      if (lowerInput.includes('email') || lowerInput.includes('consultant') || lowerInput.includes('communication')) {
+        setTimeout(() => {
+          addFollowUpOptions([
+            'Draft technical email',
+            'Schedule coordination meeting',
+            'Follow up on responses'
+          ]);
+        }, 1000);
+        return "I'll help you draft professional communications. What type of email do you need? Technical coordination, project updates, or stakeholder communications?";
+      }
+
+      if (lowerInput.includes('photo') || lowerInput.includes('quality') || lowerInput.includes('inspection')) {
+        setTimeout(() => {
+          addFollowUpOptions([
+            'Review subcontractor photos',
+            'Quality control checklist',
+            'Payment hold recommendations'
+          ]);
+        }, 1000);
+        return "Photo review system ready. I can analyze subcontractor submissions for quality, compliance, and completeness. Any specific trade photos to review?";
+      }
+
+      if (lowerInput.includes('task') || lowerInput.includes('assign') || lowerInput.includes('team')) {
+        setTimeout(() => {
+          addFollowUpOptions([
+            'Create dashboard task',
+            'Assign administrative work',
+            'Set up recurring deliverables'
+          ]);
+        }, 1000);
+        return "Task assignment ready for project administration. I can create detailed assignments with scope, timeline, resources, and success metrics.";
+      }
+
+      if (lowerInput.includes('risk') || lowerInput.includes('issue') || lowerInput.includes('problem')) {
+        setTimeout(() => {
+          addFollowUpOptions([
+            'Risk assessment report',
+            'Mitigation strategies',
+            'Stakeholder communication'
+          ]);
+        }, 1000);
+        return "Risk management analysis: Weather delays, steel coordination, budget variance, and quality issues identified. Mitigation plans available with cost/schedule impact.";
+      }
+
+      // Default response
+      return `Hi! I'm Marshal, your voice assistant. Ready to help with budget management, schedule coordination, team communication, quality control, and risk mitigation. What's your priority?`;
+    }
+
+    // Add follow-up options after agent response
+    function addFollowUpOptions(options) {
+      const messagesContainer = document.getElementById('chatMessages');
+      const followUpDiv = document.createElement('div');
+      followUpDiv.className = 'follow-up-options';
+      followUpDiv.style.cssText = 'margin: 12px 0 20px 44px; display: flex; flex-wrap: wrap; gap: 8px;';
+      
+      const optionsHtml = options.map(option => 
+        `<button class="follow-up-btn" onclick="sendFollowUp('${option}')" style="padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; background: #fff; cursor: pointer; font-size: 12px; transition: all 0.2s; color: var(--text-dark);">${option}</button>`
+      ).join('');
+      
+      followUpDiv.innerHTML = optionsHtml;
+      messagesContainer.appendChild(followUpDiv);
+      scrollToBottom();
+      
+      // Add hover effects
+      followUpDiv.querySelectorAll('.follow-up-btn').forEach(btn => {
+        btn.addEventListener('mouseenter', () => {
+          btn.style.borderColor = 'var(--accent)';
+          btn.style.color = 'var(--accent)';
+        });
+        btn.addEventListener('mouseleave', () => {
+          btn.style.borderColor = 'var(--border)';
+          btn.style.color = 'var(--text-dark)';
+        });
+      });
+    }
+
+    // Handle follow-up option selection
+    function sendFollowUp(option) {
+      // Remove all existing follow-up options
+      document.querySelectorAll('.follow-up-options').forEach(el => el.remove());
+      
+      // Send the follow-up as a user message
+      addMessage('user', option);
+      
+      // Show typing indicator
+      showTypingIndicator();
+      
+      // Generate response after a delay
+      setTimeout(() => {
+        hideTypingIndicator();
+        const response = generateAgentResponse(option);
+        addMessage('agent', response);
+      }, 1200);
+    }
+
+    // Rest of the utility functions
+    function autoResize(textarea) {
+      textarea.style.height = 'auto';
+      textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        sendMessage();
+      }
+    }
+
+    function scrollToBottom() {
+      const container = document.getElementById('chatMessages');
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function showTypingIndicator() {
+      const messagesContainer = document.getElementById('chatMessages');
+      const indicator = document.createElement('div');
+      indicator.className = 'typing-indicator';
+      indicator.id = 'typingIndicator';
+      indicator.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+      messagesContainer.appendChild(indicator);
+      scrollToBottom();
+    }
+
+    function hideTypingIndicator() {
+      const indicator = document.getElementById('typingIndicator');
+      if (indicator) {
+        indicator.remove();
+      }
+    }
+
+    // File and voice functionality
+    function attachFile() {
+      document.getElementById('fileInput').click();
+    }
+
+    function handleFileSelect(event) {
+      const files = Array.from(event.target.files);
+      files.forEach(file => {
+        addFileAttachment(file);
+      });
+    }
+
+    function addFileAttachment(file) {
+      const attachmentDiv = document.createElement('div');
+      attachmentDiv.className = 'attachment-preview';
+      attachmentDiv.innerHTML = `
+        <span class="attachment-icon">📎</span>
+        <span class="attachment-name">${file.name} (${(file.size / 1024).toFixed(1)} KB)</span>
+        <button class="attachment-close" onclick="this.parentElement.remove()">×</button>
+      `;
+      
+      const input = document.getElementById('messageInput');
+      input.parentNode.insertBefore(attachmentDiv, input.parentNode.lastElementChild);
+    }
+
+    function toggleMic() {
+      if (!isRecording) {
+        startRecording();
+      } else {
+        stopRecording();
+      }
+    }
+
+    function initializeSpeechRecognition() {
+      if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SpeechRecognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = 'en-US';
+
+        recognition.onstart = function() {
+          isRecording = true;
+          document.getElementById('micBtn').textContent = '🔴';
+          document.getElementById('micBtn').style.background = '#efefef';
+        };
+
+        recognition.onresult = function(event) {
+          const transcript = event.results[0][0].transcript;
+          document.getElementById('messageInput').value = transcript;
+          autoResize(document.getElementById('messageInput'));
+        };
+
+        recognition.onend = function() {
+          isRecording = false;
+          document.getElementById('micBtn').textContent = '🎤';
+          document.getElementById('micBtn').style.background = '';
+        };
+
+        recognition.onerror = function(event) {
+          console.error('Speech recognition error:', event.error);
+          isRecording = false;
+          document.getElementById('micBtn').textContent = '🎤';
+          document.getElementById('micBtn').style.background = '';
+        };
+      }
+    }
+
+    function startRecording() {
+      if (recognition) {
+        recognition.start();
+      }
+    }
+
+    function stopRecording() {
+      if (recognition) {
+        recognition.stop();
+      }
+    }
+
+    function voiceChat() {
+      addMessage('user', '[Voice] "Show me the current project status"');
+      setTimeout(() => {
+        const response = "Budget: 71% ($12.8M of $18M), 1.9% over. Schedule: 2 days behind, recovery plan active. Safety: 0 incidents this month.";
+        addMessage('agent', response);
+      }, 1000);
+    }
+
+    // Session cleanup - clear data when page/session is closed
+    function setupSessionCleanup() {
+      // Clear sessionStorage when the page is unloaded (tab closed, browser closed, navigation)
+      window.addEventListener('beforeunload', function() {
+        sessionStorage.removeItem('marshal-chat-history-voice');
+        chatHistory = {};
+      });
+      
+      // Also clear when navigating away from the page
+      window.addEventListener('pagehide', function() {
+        sessionStorage.removeItem('marshal-chat-history-voice');
+        chatHistory = {};
+      });
+    }
+
+    // Chat history management functions - session only, no localStorage persistence
+    function loadChatHistory() {
+      // Load from sessionStorage if available (same session), otherwise start fresh
+      const sessionData = sessionStorage.getItem('marshal-chat-history-voice');
+      if (sessionData) {
+        try {
+          chatHistory = JSON.parse(sessionData);
+          cleanupChatHistory();
+        } catch (e) {
+          console.warn('Failed to parse session chat history:', e);
+          chatHistory = {};
+        }
+      } else {
+        chatHistory = {};
+      }
+      updateChatHistoryUI();
+    }
+
+    function cleanupChatHistory() {
+      // Clean up chat history in memory only - no localStorage operations
+      const cleanedHistory = {};
+      Object.entries(chatHistory).forEach(([id, chat]) => {
+        if (chat.title && 
+            chat.title.trim().length > 0 && 
+            !chat.title.includes('Ready to a') && 
+            !chat.title.startsWith('Hello! I\'m Marshal')) {
+          cleanedHistory[id] = chat;
+        }
+      });
+      chatHistory = cleanedHistory;
+    }
+
+    function saveChatMessage(sender, text, time) {
+      if (!currentChatId) {
+        currentChatId = generateChatId();
+      }
+
+      if (!chatHistory[currentChatId]) {
+        chatHistory[currentChatId] = {
+          title: text.substring(0, 30) + (text.length > 30 ? '...' : ''),
+          agent: currentAgent,
+          created: new Date().toISOString(),
+          messages: []
+        };
+      }
+
+      chatHistory[currentChatId].messages.push({ sender, text, time });
+      // Save to sessionStorage only (cleared when session ends)
+      sessionStorage.setItem('marshal-chat-history-voice', JSON.stringify(chatHistory));
+      updateChatHistoryUI();
+    }
+
+    function generateChatId() {
+      return 'chat_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    }
+
+    function updateChatHistoryUI() {
+      const container = document.getElementById('chatHistoryContent');
+      const chats = Object.entries(chatHistory)
+        .filter(([id, chat]) => {
+          return chat.title && 
+                 chat.title.trim().length > 0 && 
+                 !chat.title.includes('Ready to a') && 
+                 !chat.title.startsWith('Hello! I\'m Marshal');
+        })
+        .sort((a, b) => new Date(b[1].created) - new Date(a[1].created));
+
+      const regularChats = chats.map(([id, chat]) => `
+        <div class="chat-topic ${currentChatId === id ? 'active' : ''}" onclick="loadChat('${id}')">
+          <div class="chat-topic-title">${chat.title}</div>
+        </div>
+      `).join('');
+
+      container.innerHTML = regularChats;
+    }
+
+    function loadChat(chatId) {
+      currentChatId = chatId;
+      const chat = chatHistory[chatId];
+      
+      const messagesContainer = document.getElementById('chatMessages');
+      messagesContainer.innerHTML = '';
+
+      chat.messages.forEach(msg => {
+        addMessage(msg.sender, msg.text, msg.time);
+      });
+
+      document.getElementById('agent-selector').value = chat.agent;
+      currentAgent = chat.agent;
+      updateAgentInfo();
+      updateChatHistoryUI();
+    }
+
+    function startNewChat() {
+      currentChatId = null;
+      const messagesContainer = document.getElementById('chatMessages');
+      messagesContainer.innerHTML = '';
+      
+      // Don't add greeting message - wait for user to send first message
+      updateChatHistoryUI();
+    }
+
+    function clearAllHistory() {
+      if (confirm('Are you sure you want to clear all chat history? This cannot be undone.')) {
+        chatHistory = {};
+        sessionStorage.removeItem('marshal-chat-history-voice');
+        updateChatHistoryUI();
+        startNewChat();
+      }
+    }
+
+    function toggleMobileNav(open) {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('overlay');
+      const toggle = document.getElementById('navToggle');
+      
+      if (open) {
+        sidebar.classList.add('open');
+        overlay.classList.add('open');
+        overlay.hidden = false;
+        toggle.setAttribute('aria-expanded', 'true');
+      } else {
+        sidebar.classList.remove('open');
+        overlay.classList.remove('open');
+        overlay.hidden = true;
+        toggle.setAttribute('aria-expanded', 'false');
+      }
+    }
+
+    // Task creation interaction functions
+    function confirmTaskCreation() {
+      // Remove action buttons and show confirmation
+      event.target.closest('.message-content').querySelector('.action-btn-small').parentElement.innerHTML = 
+        '<div style="margin-top: 8px; color: var(--ok); font-weight: 500; font-size: 12px;">✓ Task assigned with full details and tracking...</div>';
+    }
+
+    function editTaskProposal() {
+      // Show edit interface
+      event.target.closest('.message-content').querySelector('.action-btn-small').parentElement.innerHTML = 
+        '<div style="margin-top: 8px; color: var(--info); font-weight: 500; font-size: 12px;">✎ Task editing interface would open here in full system...</div>';
+    }
+
+    function cancelTaskCreation() {
+      // Show cancellation message
+      event.target.closest('.message-content').querySelector('.action-btn-small').parentElement.innerHTML = 
+        '<div style="margin-top: 8px; color: var(--text-muted); font-weight: 500; font-size: 12px;">✗ Task creation cancelled.</div>';
+    }
+  </script>
+</body>
+</html>
